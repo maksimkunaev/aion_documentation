@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combinatorial Mind: The Space of Possible Thoughts</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0c;
+            --surface: #111114;
+            --border: rgba(255, 255, 255, 0.06);
+            --text: #e8e8ec;
+            --text-dim: #6a6a78;
+            --accent-objects: #ff6b6b;
+            --accent-properties: #4ecdc4;
+            --accent-relations: #ffe66d;
+            --accent-actions: #a855f7;
+            --accent-result: #22c55e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        h1 {
+            font-family: 'Instrument Serif', serif;
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 400;
+            font-style: italic;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, var(--text) 0%, var(--text-dim) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.7;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 1100px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .panel-title {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-dim);
+            margin-bottom: 20px;
+        }
+
+        /* ===== BUILDING BLOCKS ===== */
+        .block-group {
+            margin-bottom: 24px;
+        }
+
+        .block-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .block-label {
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .block-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .block-dot.objects {
+            background: var(--accent-objects);
+            box-shadow: 0 0 10px var(--accent-objects);
+        }
+
+        .block-dot.properties {
+            background: var(--accent-properties);
+            box-shadow: 0 0 10px var(--accent-properties);
+        }
+
+        .block-dot.relations {
+            background: var(--accent-relations);
+            box-shadow: 0 0 10px var(--accent-relations);
+        }
+
+        .block-dot.actions {
+            background: var(--accent-actions);
+            box-shadow: 0 0 10px var(--accent-actions);
+        }
+
+        .block-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .block-value.objects {
+            color: var(--accent-objects);
+        }
+
+        .block-value.properties {
+            color: var(--accent-properties);
+        }
+
+        .block-value.relations {
+            color: var(--accent-relations);
+        }
+
+        .block-value.actions {
+            color: var(--accent-actions);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--text);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .examples {
+            margin-top: 8px;
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        /* ===== VISUALIZATION ===== */
+        .viz-panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 500px;
+        }
+
+        #canvas-container {
+            flex: 1;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background: radial-gradient(ellipse at center, #151518 0%, var(--bg) 100%);
+        }
+
+        #thoughtCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .viz-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding-top: 16px;
+            font-size: 0.65rem;
+            color: var(--text-dim);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ===== RESULTS ===== */
+        .result-section {
+            margin-bottom: 24px;
+        }
+
+        .result-label {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 6px;
+        }
+
+        .result-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .result-sub {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* ===== DEPTH SELECTOR ===== */
+        .depth-selector {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 24px;
+        }
+
+        .depth-btn {
+            flex: 1;
+            padding: 10px 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .depth-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+        }
+
+        .depth-btn.active {
+            background: rgba(34, 197, 94, 0.15);
+            border-color: var(--accent-result);
+            color: var(--accent-result);
+        }
+
+        /* ===== BIG NUMBER ===== */
+        .big-result {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(34, 197, 94, 0.02));
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .big-number {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--accent-result);
+            text-shadow: 0 0 30px rgba(34, 197, 94, 0.4);
+            line-height: 1;
+            margin-bottom: 8px;
+            word-break: break-all;
+        }
+
+        .big-label {
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        /* ===== COMPARISON ===== */
+        .comparison {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .comparison-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.7rem;
+        }
+
+        .comparison-item:last-child {
+            border-bottom: none;
+        }
+
+        .comparison-label {
+            color: var(--text-dim);
+        }
+
+        .comparison-value {
+            font-weight: 700;
+        }
+
+        .comparison-value.exceeded {
+            color: var(--accent-result);
+        }
+
+        /* ===== FORMULA ===== */
+        .formula-box {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 20px;
+            font-size: 0.65rem;
+            line-height: 2;
+            color: var(--text-dim);
+        }
+
+        .formula-box code {
+            color: var(--accent-result);
+        }
+
+        /* ===== GENERATED THOUGHT ===== */
+        .thought-box {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(78, 205, 196, 0.05));
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .thought-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-dim);
+            margin-bottom: 12px;
+        }
+
+        .thought-text {
+            font-family: 'Instrument Serif', serif;
+            font-size: 1.1rem;
+            font-style: italic;
+            line-height: 1.6;
+            color: var(--text);
+        }
+
+        .thought-text .obj {
+            color: var(--accent-objects);
+        }
+
+        .thought-text .prop {
+            color: var(--accent-properties);
+        }
+
+        .thought-text .rel {
+            color: var(--accent-relations);
+        }
+
+        .thought-text .act {
+            color: var(--accent-actions);
+        }
+
+        .regenerate-btn {
+            margin-top: 16px;
+            padding: 10px 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .regenerate-btn:hover {
+            border-color: var(--accent-actions);
+            color: var(--accent-actions);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>The Space of Possible Thoughts</h1>
+            <p class="subtitle">
+                A finite set of concepts + the ability to combine them = practically infinite space of ideas.
+                How many unique thoughts can a mind hold?
+            </p>
+        </header>
+
+        <div class="main-grid">
+            <!-- LEFT: Building Blocks -->
+            <div class="panel">
+                <div class="panel-title">Building Blocks</div>
+
+                <div class="block-group">
+                    <div class="block-header">
+                        <span class="block-label"><span class="block-dot objects"></span> Objects</span>
+                        <span class="block-value objects" id="v-objects">50</span>
+                    </div>
+                    <input type="range" id="objects" min="1" max="200" value="50" oninput="update()">
+                    <div class="examples">person, animal, key, house, idea, tree, car, hand...</div>
+                </div>
+
+                <div class="block-group">
+                    <div class="block-header">
+                        <span class="block-label"><span class="block-dot properties"></span> Properties</span>
+                        <span class="block-value properties" id="v-properties">100</span>
+                    </div>
+                    <input type="range" id="properties" min="1" max="300" value="100" oninput="update()">
+                    <div class="examples">big, red, fast, old, beautiful, heavy, mine...</div>
+                </div>
+
+                <div class="block-group">
+                    <div class="block-header">
+                        <span class="block-label"><span class="block-dot relations"></span> Relations</span>
+                        <span class="block-value relations" id="v-relations">30</span>
+                    </div>
+                    <input type="range" id="relations" min="5" max="100" value="30" oninput="update()">
+                    <div class="examples">near, inside, holds, wants, knows, causes...</div>
+                </div>
+
+                <div class="block-group">
+                    <div class="block-header">
+                        <span class="block-label"><span class="block-dot actions"></span> Actions</span>
+                        <span class="block-value actions" id="v-actions">50</span>
+                    </div>
+                    <input type="range" id="actions" min="1" max="150" value="50" oninput="update()">
+                    <div class="examples">goes, makes, says, thinks, sees, gives...</div>
+                </div>
+
+                <div class="formula-box">
+                    <code>simple</code> = O × A × O<br>
+                    <code>withProps</code> = O × P × A × O × P<br>
+                    <code>nested(d)</code> = simple × R<sup>d-1</sup>
+                </div>
+            </div>
+
+            <!-- CENTER: Visualization -->
+            <div class="panel viz-panel">
+                <div class="panel-title">Combinatorial Explosion</div>
+                <div id="canvas-container">
+                    <canvas id="thoughtCanvas"></canvas>
+                </div>
+                <div class="viz-legend">
+                    <div class="legend-item"><span class="block-dot objects"></span> Objects</div>
+                    <div class="legend-item"><span class="block-dot properties"></span> Properties</div>
+                    <div class="legend-item"><span class="block-dot relations"></span> Relations</div>
+                    <div class="legend-item"><span class="block-dot actions"></span> Actions</div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Results -->
+            <div class="panel">
+                <div class="panel-title">Nesting Depth</div>
+                <div class="depth-selector">
+                    <button class="depth-btn" onclick="setDepth(1)">1</button>
+                    <button class="depth-btn" onclick="setDepth(2)">2</button>
+                    <button class="depth-btn active" onclick="setDepth(3)">3</button>
+                    <button class="depth-btn" onclick="setDepth(4)">4</button>
+                    <button class="depth-btn" onclick="setDepth(5)">5</button>
+                </div>
+
+                <div class="big-result">
+                    <div class="big-number" id="r-total">0</div>
+                    <div class="big-label">possible unique thoughts</div>
+                </div>
+
+                <div class="result-section">
+                    <div class="result-label">Scientific notation</div>
+                    <div class="result-value" id="r-scientific">0</div>
+                </div>
+
+                <div class="comparison">
+                    <div class="panel-title" style="margin-bottom: 12px;">Scale Comparison</div>
+                    <div class="comparison-item">
+                        <span class="comparison-label">Atoms in human body</span>
+                        <span class="comparison-value" id="cmp-body">10²⁸</span>
+                    </div>
+                    <div class="comparison-item">
+                        <span class="comparison-label">Atoms on Earth</span>
+                        <span class="comparison-value" id="cmp-earth">10⁵⁰</span>
+                    </div>
+                    <div class="comparison-item">
+                        <span class="comparison-label">Atoms in Universe</span>
+                        <span class="comparison-value" id="cmp-universe">10⁸⁰</span>
+                    </div>
+                    <div class="comparison-item">
+                        <span class="comparison-label">Possible chess games</span>
+                        <span class="comparison-value" id="cmp-chess">10¹²⁰</span>
+                    </div>
+                </div>
+
+                <div class="thought-box">
+                    <div class="thought-label">Random thought from this space</div>
+                    <div class="thought-text" id="random-thought"></div>
+                    <button class="regenerate-btn" onclick="generateThought()">↻ Generate another</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATA =====
+        const OBJECTS = ['person', 'animal', 'key', 'house', 'idea', 'tree', 'car', 'hand', 'book', 'water', 'fire', 'child', 'door', 'road', 'sky', 'stone', 'word', 'dream', 'fear', 'love'];
+        const PROPERTIES = ['big', 'small', 'red', 'old', 'new', 'fast', 'slow', 'beautiful', 'dark', 'bright', 'heavy', 'light', 'warm', 'cold', 'strange', 'familiar', 'distant', 'close', 'ancient', 'forgotten'];
+        const RELATIONS = ['near', 'inside', 'holds', 'wants', 'knows', 'causes', 'fears', 'becomes', 'contains', 'resembles', 'opposes', 'creates', 'destroys', 'remembers', 'forgets'];
+        const ACTIONS = ['goes', 'makes', 'says', 'thinks', 'sees', 'gives', 'takes', 'finds', 'loses', 'waits', 'runs', 'falls', 'rises', 'transforms', 'disappears'];
+
+        let currentDepth = 3;
+        let particles = [];
+        let animationId;
+
+        // ===== CALCULATION =====
+        function calculate() {
+            const O = parseInt(document.getElementById('objects').value);
+            const P = parseInt(document.getElementById('properties').value);
+            const R = parseInt(document.getElementById('relations').value);
+            const A = parseInt(document.getElementById('actions').value);
+
+            // Simple: Subject + Action + Object
+            const simple = O * A * O;
+
+            // With properties: (Object + Property) + Action + (Object + Property)
+            const withProps = O * P * A * O * P;
+
+            // Nested thoughts: compound statements connected by relations
+            // depth 1: simple
+            // depth 2: simple × R × simple
+            // depth 3: simple × R × simple × R × simple
+            // etc.
+            let nested = simple;
+            for (let d = 1; d < currentDepth; d++) {
+                nested = nested * R * simple;
+            }
+
+            return {
+                O, P, R, A,
+                simple,
+                withProps,
+                nested,
+                total: nested
+            };
+        }
+
+        // ===== FORMATTING =====
+        function formatBigNumber(n) {
+            if (n < 1e6) return n.toLocaleString();
+            const exp = Math.floor(Math.log10(n));
+            const mantissa = n / Math.pow(10, exp);
+            return `${mantissa.toFixed(2)} × 10^${exp}`;
+        }
+
+        function formatScientific(n) {
+            if (n < 1e6) return n.toLocaleString();
+            const exp = Math.floor(Math.log10(n));
+            return `10^${exp}`;
+        }
+
+        function superscript(n) {
+            const exp = Math.floor(Math.log10(n));
+            const sups = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+            return '10' + String(exp).split('').map(d => sups[parseInt(d)]).join('');
+        }
+
+        // ===== VISUALIZATION =====
+        const canvas = document.getElementById('thoughtCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function initCanvas() {
+            const container = document.getElementById('canvas-container');
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = container.offsetWidth * dpr;
+            canvas.height = container.offsetHeight * dpr;
+            canvas.style.width = container.offsetWidth + 'px';
+            canvas.style.height = container.offsetHeight + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function createParticles(r) {
+            particles = [];
+            const w = canvas.offsetWidth;
+            const h = canvas.offsetHeight;
+
+            // Create particles for each category
+            const categories = [
+                { count: Math.min(r.O, 50), color: '#ff6b6b', type: 'objects' },
+                { count: Math.min(r.P, 50), color: '#4ecdc4', type: 'properties' },
+                { count: Math.min(r.R, 30), color: '#ffe66d', type: 'relations' },
+                { count: Math.min(r.A, 50), color: '#a855f7', type: 'actions' }
+            ];
+
+            categories.forEach(cat => {
+                for (let i = 0; i < cat.count; i++) {
+                    particles.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        vx: (Math.random() - 0.5) * 0.5,
+                        vy: (Math.random() - 0.5) * 0.5,
+                        radius: 2 + Math.random() * 3,
+                        color: cat.color,
+                        type: cat.type,
+                        connections: []
+                    });
+                }
+            });
+        }
+
+        function animate() {
+            const w = canvas.offsetWidth;
+            const h = canvas.offsetHeight;
+
+            ctx.fillStyle = 'rgba(10, 10, 12, 0.1)';
+            ctx.fillRect(0, 0, w, h);
+
+            // Update and draw particles
+            particles.forEach((p, i) => {
+                // Update position
+                p.x += p.vx;
+                p.y += p.vy;
+
+                // Bounce off walls
+                if (p.x < 0 || p.x > w) p.vx *= -1;
+                if (p.y < 0 || p.y > h) p.vy *= -1;
+
+                // Draw connections to nearby particles of different types
+                particles.forEach((other, j) => {
+                    if (i >= j) return;
+                    if (p.type === other.type) return;
+
+                    const dx = other.x - p.x;
+                    const dy = other.y - p.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < 80) {
+                        const alpha = (1 - dist / 80) * 0.3;
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(other.x, other.y);
+                        ctx.stroke();
+                    }
+                });
+
+                // Draw particle
+                ctx.beginPath();
+                const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 2);
+                gradient.addColorStop(0, p.color);
+                gradient.addColorStop(1, 'transparent');
+                ctx.fillStyle = gradient;
+                ctx.arc(p.x, p.y, p.radius * 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.fillStyle = p.color;
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // ===== THOUGHT GENERATOR =====
+        function generateThought() {
+            const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+            const patterns = [
+                () => `The <span class="prop">${pick(PROPERTIES)}</span> <span class="obj">${pick(OBJECTS)}</span> <span class="act">${pick(ACTIONS)}</span> toward the <span class="prop">${pick(PROPERTIES)}</span> <span class="obj">${pick(OBJECTS)}</span>`,
+
+                () => `<span class="obj">${pick(OBJECTS)}</span> <span class="rel">${pick(RELATIONS)}</span> <span class="obj">${pick(OBJECTS)}</span>, which <span class="act">${pick(ACTIONS)}</span>`,
+
+                () => `The <span class="obj">${pick(OBJECTS)}</span> that <span class="act">${pick(ACTIONS)}</span> <span class="rel">${pick(RELATIONS)}</span> the <span class="prop">${pick(PROPERTIES)}</span> <span class="obj">${pick(OBJECTS)}</span>`,
+
+                () => `What if <span class="obj">${pick(OBJECTS)}</span> <span class="rel">${pick(RELATIONS)}</span> <span class="obj">${pick(OBJECTS)}</span>?`,
+
+                () => `<span class="prop">${pick(PROPERTIES)}</span> <span class="obj">${pick(OBJECTS)}</span> <span class="act">${pick(ACTIONS)}</span> because <span class="obj">${pick(OBJECTS)}</span> <span class="rel">${pick(RELATIONS)}</span> <span class="obj">${pick(OBJECTS)}</span>`
+            ];
+
+            const thought = pick(patterns)();
+            document.getElementById('random-thought').innerHTML = thought;
+        }
+
+        // ===== UPDATE =====
+        function update() {
+            const r = calculate();
+
+            // Update labels
+            document.getElementById('v-objects').textContent = r.O;
+            document.getElementById('v-properties').textContent = r.P;
+            document.getElementById('v-relations').textContent = r.R;
+            document.getElementById('v-actions').textContent = r.A;
+
+            // Update results
+            document.getElementById('r-total').textContent = formatBigNumber(r.total);
+            document.getElementById('r-scientific').textContent = formatScientific(r.total);
+
+            // Update comparisons
+            const exp = Math.floor(Math.log10(r.total));
+            document.getElementById('cmp-body').className = 'comparison-value' + (exp >= 28 ? ' exceeded' : '');
+            document.getElementById('cmp-earth').className = 'comparison-value' + (exp >= 50 ? ' exceeded' : '');
+            document.getElementById('cmp-universe').className = 'comparison-value' + (exp >= 80 ? ' exceeded' : '');
+            document.getElementById('cmp-chess').className = 'comparison-value' + (exp >= 120 ? ' exceeded' : '');
+
+            // Recreate particles
+            createParticles(r);
+        }
+
+        function setDepth(d) {
+            currentDepth = d;
+            document.querySelectorAll('.depth-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i + 1 === d);
+            });
+            update();
+        }
+
+        // ===== INIT =====
+        window.addEventListener('resize', () => {
+            initCanvas();
+            update();
+        });
+
+        initCanvas();
+        update();
+        generateThought();
+        animate();
+    </script>
+</body>
+
+</html>
